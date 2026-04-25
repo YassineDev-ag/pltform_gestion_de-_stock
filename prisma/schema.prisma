@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  role         Role      @default(franchise)
+  franchiseId  String?   @map("franchise_id")
+  franchise    Franchise? @relation(fields: [franchiseId], references: [id])
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@map("users")
+}
+
+model Franchise {
+  id        String   @id @default(uuid())
+  name      String
+  city      String
+  users     User[]
+  orders    Order[]
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("franchises")
+}
+
+model StockItem {
+  id        String   @id @default(uuid())
+  name      String
+  category  Category
+  qty       Int      @default(0)
+  minQty    Int      @default(0) @map("min_qty")
+  unit      Unit
+  icon      String?
+  updatedAt DateTime @updatedAt @map("updated_at")
+  orders    Order[]
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("stock_items")
+}
+
+model Order {
+  id           String      @id @default(uuid())
+  orderId      String      @unique @map("order_id")
+  franchiseId  String      @map("franchise_id")
+  franchise    Franchise   @relation(fields: [franchiseId], references: [id])
+  stockItemId  String      @map("stock_item_id")
+  stockItem    StockItem   @relation(fields: [stockItemId], references: [id])
+  qtyRequested Int         @map("qty_requested")
+  status       OrderStatus @default(pending)
+  priority     Priority    @default(normal)
+  note         String?
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  @@map("orders")
+}
+
+enum Role {
+  admin
+  franchise
+}
+
+enum Category {
+  Viande
+  Boulangerie
+  Sauces
+  Accompagnements
+  Epices
+  Emballage
+  Boissons
+  Produits_Laitiers
+  Legumes
+  Autres
+}
+
+enum Unit {
+  kg
+  L
+  unites
+  sachets
+  boites
+  portions
+  g
+}
+
+enum OrderStatus {
+  pending
+  validated
+  refused
+  delivered
+}
+
+enum Priority {
+  normal
+  urgent
+  planned
+}
